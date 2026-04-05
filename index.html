@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>JAVA 05.04.2026</title>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;text-align:center;}
+#box{width:900px;margin:auto;background:white;padding:20px;border-radius:10px;}
+.option{display:block;margin:8px;text-align:left;}
+#timer{font-size:20px;color:red;font-weight:bold;}
+button{padding:10px 20px;margin:10px;}
+</style>
+
+<script>
+
+// 🔗 ADD YOUR GOOGLE APPS SCRIPT URL
+const API="https://script.google.com/macros/s/AKfycbz5tC-Lmb00TgTP_MXC_qKiDGNvqNQfv-BCloN8ckbrPzYJqwyEFY4sVBBTSoLX23-1/exec";
+
+// TIMER (40 minutes)
+let timeLeft=2400;
+
+// DATA
+let questions=[];
+let answers={};
+let current=0;
+let regNumber="";
+let timerInterval;
+let violation=false;
+
+// ✅ FIXED QUESTIONS ARRAY (NO DOUBLE ARRAY)
+let allQuestions = [
+  {"q":"Which window is used to execute MATLAB commands directly?","options":["Editor","Command Window","Workspace","Figure"],"answer":"Command Window"},
+  {"q":"Which panel shows variables in MATLAB?","options":["Command Window","Workspace","Editor","Folder"],"answer":"Workspace"},
+  {"q":"Which panel shows current directory files?","options":["Workspace","Current Folder","Editor","History"],"answer":"Current Folder"},
+  {"q":"Which panel shows previously executed commands?","options":["Command Window","Workspace","Command History","Editor"],"answer":"Command History"},
+  {"q":"Which command clears the command window?","options":["clear","clc","delete","reset"],"answer":"clc"},
+  {"q":"Which command removes variables from workspace?","options":["clc","clear","delete","remove"],"answer":"clear"},
+  {"q":"Which command is used to get help in MATLAB?","options":["help","info","doc()","assist"],"answer":"help"},
+  {"q":"Which symbol is used for assignment in MATLAB?","options":["=","==",":=","<-"],"answer":"="},
+  {"q":"Which is a scalar variable?","options":["[1 2 3]","5","[1;2;3]","[1 2;3 4]"],"answer":"5"},
+  {"q":"Which is a row vector?","options":["[1 2 3]","[1;2;3]","5","[1 2;3 4]"],"answer":"[1 2 3]"},
+  {"q":"Which is a column vector?","options":["[1 2 3]","[1;2;3]","[1 2;3 4]","5"],"answer":"[1;2;3]"},
+  {"q":"Which is a matrix?","options":["5","[1 2 3]","[1 2;3 4]","'text'"],"answer":"[1 2;3 4]"},
+  {"q":"How to access first element of vector v?","options":["v(1)","v[1]","v{1}","v.1"],"answer":"v(1)"},
+  {"q":"Which operator performs matrix multiplication?","options":[".*","*","+","/"],"answer":"*"},
+  {"q":"Which operator performs element-wise multiplication?","options":["*",".*","/","+"],"answer":".*"},
+  {"q":"Which operator performs element-wise division?","options":["/","./","*","+"],"answer":"./"},
+  {"q":"Which operator performs matrix division?","options":["./","/","*","+"],"answer":"/"},
+  {"q":"Which symbol separates rows in matrix?","options":[",",";"," ","."],"answer":";"},
+  {"q":"Which function creates a matrix of zeros?","options":["ones()","zeros()","eye()","rand()"],"answer":"zeros()"},
+  {"q":"Which function creates identity matrix?","options":["zeros()","ones()","eye()","rand()"],"answer":"eye()"},
+  {"q":"Which function creates matrix of ones?","options":["zeros()","ones()","rand()","eye()"],"answer":"ones()"},
+  {"q":"Which function creates random numbers?","options":["rand()","zeros()","ones()","eye()"],"answer":"rand()"},
+  {"q":"Which indexing is used in MATLAB?","options":["0-based","1-based","2-based","-1-based"],"answer":"1-based"},
+  {"q":"Which command displays variable value?","options":["disp()","show()","print()","output()"],"answer":"disp()"},
+  {"q":"Which data type stores mixed data?","options":["double","cell array","matrix","char"],"answer":"cell array"},
+  {"q":"Which data type stores tabular data?","options":["cell","table","struct","matrix"],"answer":"table"},
+  {"q":"Which data type uses fields?","options":["array","cell","struct","table"],"answer":"struct"},
+  {"q":"How to create cell array?","options":["()","{}","[]","<>"],"answer":"{}"},
+  {"q":"How to create matrix?","options":["{}","()","[]","<>"],"answer":"[]"},
+  {"q":"How to access cell element?","options":["()","{}","[]","<>"],"answer":"{}"},
+  {"q":"Which type stores characters?","options":["int","char","double","cell"],"answer":"char"},
+  {"q":"Which type stores strings?","options":["string","double","cell","int"],"answer":"string"},
+  {"q":"Which function converts number to string?","options":["num2str()","str2num()","int2str()","char()"],"answer":"num2str()"},
+  {"q":"Which function converts string to number?","options":["str2num()","num2str()","double()","char()"],"answer":"str2num()"},
+  {"q":"Which operator concatenates arrays?","options":["+","[]","*","&"],"answer":"[]"},
+  {"q":"Which function returns size of matrix?","options":["length()","size()","numel()","dim()"],"answer":"size()"},
+  {"q":"Which function returns number of elements?","options":["size()","length()","numel()","count()"],"answer":"numel()"},
+  {"q":"Which function returns largest dimension?","options":["size()","length()","numel()","max()"],"answer":"length()"},
+  {"q":"Which command saves variables?","options":["save","store","write","backup"],"answer":"save"},
+  {"q":"Which command loads variables?","options":["load","open","read","import"],"answer":"load"},
+  {"q":"Which symbol is used for transpose?","options":["'","^","~","`"],"answer":"'"},
+  {"q":"Which function reshapes matrix?","options":["reshape()","resize()","shape()","convert()"],"answer":"reshape()"},
+  {"q":"Which function sorts array?","options":["sort()","order()","arrange()","rank()"],"answer":"sort()"},
+  {"q":"Which function finds max value?","options":["max()","min()","sum()","avg()"],"answer":"max()"},
+  {"q":"Which function finds min value?","options":["max()","min()","sum()","avg()"],"answer":"min()"},
+  {"q":"Which function calculates sum?","options":["sum()","add()","total()","calc()"],"answer":"sum()"},
+  {"q":"Which function calculates mean?","options":["mean()","avg()","sum()","median()"],"answer":"mean()"},
+  {"q":"Which function finds length of vector?","options":["length()","size()","numel()","dim()"],"answer":"length()"},
+  {"q":"Which bracket is used for indexing?","options":["()","{}","[]","<>"],"answer":"()"},
+  {"q":"Which operator is logical AND?","options":["&&","||","!","&"],"answer":"&&"},
+  {"q":"Which operator is logical OR?","options":["&&","||","!","&"],"answer":"||"},
+  {"q":"Which operator is logical NOT?","options":["!","~","&","|"],"answer":"~"}
+]
+// 🔀 SHUFFLE
+function shuffle(arr){
+let a=[...arr];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+return a;
+}
+
+// START TEST
+function startTest(){
+
+let reg=document.getElementById("reg").value.trim();
+
+if(!/^[0-9]{16}$/.test(reg)){
+alert("Enter valid 16 digit register number");
+return;
+}
+
+regNumber=reg;
+
+if(localStorage.getItem("exam_"+reg)){
+alert("Already attended");
+return;
+}
+
+beginExam();
+}
+
+// BEGIN
+function beginExam(){
+
+questions=shuffle(allQuestions);
+
+document.getElementById("login").style.display="none";
+document.getElementById("test").style.display="block";
+
+enableAntiCheat();
+startTimer();
+loadQuestion();
+}
+
+// TIMER
+function startTimer(){
+timerInterval=setInterval(()=>{
+timeLeft--;
+
+let min=Math.floor(timeLeft/60);
+let sec=timeLeft%60;
+
+document.getElementById("timer").innerText =
+"Time Left: "+min+"m "+sec+"s";
+
+if(timeLeft<=0){
+submitTest();
+}
+},1000);
+}
+
+// LOAD QUESTION
+function loadQuestion(){
+
+let q=questions[current];
+
+let html="<h3>Question "+(current+1)+" / "+questions.length+"</h3>";
+html+="<p>"+q.q+"</p>";
+
+q.options.forEach(o=>{
+html+=`
+<label class="option">
+<input type="radio" name="opt" value="${o}"> ${o}
+</label>`;
+});
+
+document.getElementById("question").innerHTML=html;
+
+// restore selection
+if(answers[current]){
+document.querySelectorAll('input[name="opt"]').forEach(r=>{
+if(r.value===answers[current]) r.checked=true;
+});
+}
+}
+
+// NEXT
+function next(){
+
+let opt=document.querySelector('input[name="opt"]:checked');
+
+if(!opt){
+alert("Select answer");
+return;
+}
+
+answers[current]=opt.value;
+current++;
+
+if(current>=questions.length){
+submitTest();
+return;
+}
+
+loadQuestion();
+}
+
+// SCORE
+function calculateScore(){
+
+let score=0;
+
+questions.forEach((q,i)=>{
+if(answers[i]){
+if(answers[i]===q.answer){
+score+=1;
+}else{
+score-=0.25;
+}
+}
+});
+
+return score.toFixed(2);
+}
+
+// 🔒 ANTI CHEAT
+function enableAntiCheat(){
+
+document.addEventListener("visibilitychange",()=>{
+if(document.hidden){
+violation=true;
+alert("Tab switch detected!");
+submitTest();
+}
+});
+
+document.addEventListener("copy",e=>e.preventDefault());
+document.addEventListener("paste",e=>e.preventDefault());
+document.addEventListener("contextmenu",e=>e.preventDefault());
+
+setInterval(()=>{
+if(window.outerWidth - window.innerWidth > 150){
+violation=true;
+submitTest();
+}
+},1000);
+
+}
+
+// CSV
+function downloadCSV(score){
+
+let csv="Register,Score\n";
+csv+=`${regNumber},${score}`;
+
+let blob=new Blob([csv],{type:"text/csv"});
+let url=URL.createObjectURL(blob);
+
+let a=document.createElement("a");
+a.href=url;
+a.download="result.csv";
+a.click();
+}
+
+// SUBMIT
+function submitTest(){
+
+clearInterval(timerInterval);
+
+let score=calculateScore();
+
+localStorage.setItem("exam_"+regNumber,"done");
+
+document.body.innerHTML="<h2>Submitting...</h2>";
+
+if(API){
+fetch(API,{
+method:"POST",
+body:JSON.stringify({
+register:regNumber,
+score:score,
+violation:violation,
+answers:JSON.stringify(answers)
+})
+});
+}
+
+setTimeout(()=>{
+document.body.innerHTML=
+"<h2>Submitted</h2><h3>Score: "+score+"</h3>";
+
+downloadCSV(score);
+},1000);
+}
+
+</script>
+</head>
+
+<body>
+
+<div id="box">
+
+<div id="login">
+<h2>Enter Register Number</h2>
+<input type="text" id="reg" placeholder="16 digit register number">
+<br><br>
+<button onclick="startTest()">Start Test</button>
+</div>
+
+<div id="test" style="display:none;">
+<div id="timer"></div>
+<div id="question"></div>
+<br>
+<button onclick="next()">Next</button>
+</div>
+
+</div>
+
+</body>
+</html>
